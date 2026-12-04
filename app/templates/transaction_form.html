@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Новая операция' if mode == 'new' else 'Редактирование операции' }} — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{{ 'Новая операция' if mode == 'new' else 'Редактирование операции' }}</h1>
+      <p class="subtitle">
+        {% if mode == 'edit' and transaction %}
+          Автор: {{ transaction.author.name if transaction.author else '—' }} · создано {{ transaction.created_at|dt('%d.%m.%Y %H:%M') }}
+        {% else %}
+          Заполните поля — сумма и остатки пересчитаются автоматически
+        {% endif %}
+      </p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.transactions') }}">← К списку</a>
+    </div>
+  </div>
+
+  {% if not accounts or not categories %}
+    <div class="flash flash-warning">
+      <span>
+        Не хватает справочных данных: нужен хотя бы один счёт и одна статья.
+        {% if current_user.is_admin %}
+          Перейдите в <a href="{{ url_for('main.directories') }}"><strong>Справочники</strong></a> и добавьте их.
+        {% else %}
+          Попросите администратора заполнить справочники.
+        {% endif %}
+      </span>
+    </div>
+  {% endif %}
+
+  <section class="panel">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="type-switch" role="group" aria-label="Тип операции">
+        <label>
+          <input type="radio" name="type" value="expense" {{ 'checked' if form.type != 'income' }}>
+          <span>Расход</span>
+        </label>
+        <label>
+          <input type="radio" name="type" value="income" {{ 'checked' if form.type == 'income' }}>
+          <span>Доход</span>
+        </label>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="amount">Сумма, ₽</label>
+          <input id="amount" name="amount" type="number" min="0.01" step="0.01" required
+                 placeholder="0,00" value="{{ form.amount }}">
+        </div>
+
+        <div class="field">
+          <label for="date">Дата операции</label>
+          <input id="date" name="date" type="date" required value="{{ form.date }}">
+        </div>
+
+        <div class="field">
+          <label for="account">Счёт</label>
+          <select id="account" name="account" required>
+            <option value="">Выберите счёт</option>
+            {% for account in accounts %}
+              <option value="{{ account.id }}" {{ 'selected' if form.account == account.id|string }}>
+                {{ account.name }}{{ ' · основной' if account.is_default }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="category">Статья</label>
+          <select id="category" name="category" required data-category-select>
+            <option value="">Выберите статью</option>
+            {% for category in categories %}
+              <option value="{{ category.id }}" data-type="{{ category.type }}" {{ 'selected' if form.category == category.id|string }}>
+                {{ category.name }} · {{ 'доход' if category.type == 'income' else 'расход' }}
+              </option>
+            {% endfor %}
+          </select>
+          <span class="help">Список статей подстраивается под тип операции.</span>
+        </div>
+
+        <div class="field">
+          <label for="project">Проект <span class="hint">(необязательно)</span></label>
+          <select id="project" name="project">
+            <option value="">Без проекта</option>
+            {% for project in projects %}
+              <option value="{{ project.id }}" {{ 'selected' if form.project == project.id|string }}>
+                {{ project.name }}{{ ' · архив' if project.status != 'active' }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="note">Комментарий</label>
+          <input id="note" name="note" type="text" maxlength="500"
+                 placeholder="Например: оплата по договору №12" value="{{ form.note }}">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">
+          {{ 'Добавить операцию' if mode == 'new' else 'Сохранить изменения' }}
+        </button>
+        <a class="btn btn-ghost" href="{{ url_for('main.transactions') }}">Отмена</a>
+      </div>
+    </form>
+  </section>
+
+  {% if mode == 'edit' and transaction %}
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Удаление</h2>
+          <p class="hint">Действие необратимо: операция исчезнет из отчётов и остатков.</p>
+        </div>
+        <form method="post" action="{{ url_for('main.transaction_delete', tx_id=transaction.id) }}"
+              data-confirm="Удалить операцию на {{ transaction.amount|money }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger" type="submit">Удалить операцию</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

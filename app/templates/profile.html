@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Профиль — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Профиль</h1>
+      <p class="subtitle">Личные данные и пароль</p>
+    </div>
+  </div>
+
+  <div class="profile-grid">
+    <section class="panel">
+      <div class="profile-head">
+        <span class="avatar-lg">{{ current_user.name|initials }}</span>
+        <div>
+          <h2>{{ current_user.name }}</h2>
+          <p>{{ current_user.email }} · {{ 'Администратор' if current_user.is_admin else 'Сотрудник' }}</p>
+        </div>
+      </div>
+
+      <div class="mini-stats">
+        <div class="mini-stat">
+          <span>Моих операций</span>
+          <strong>{{ stats.mine }}</strong>
+        </div>
+        <div class="mini-stat">
+          <span>Доступно операций</span>
+          <strong>{{ stats.total }}</strong>
+        </div>
+        <div class="mini-stat" style="grid-column: 1 / -1;">
+          <span>Сумма моих операций</span>
+          <strong>{{ stats.sum|money }}</strong>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('main.profile') }}" style="margin-top: 20px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="name">Имя</label>
+          <input id="name" name="name" type="text" required minlength="2" value="{{ current_user.name }}">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Сохранить имя</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Смена пароля</h2>
+          <p class="hint">Минимум 6 символов</p>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('main.profile_password') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="auth-form">
+          <div class="field">
+            <label for="current_password">Текущий пароль</label>
+            <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="field">
+            <label for="new_password">Новый пароль</label>
+            <input id="new_password" name="new_password" type="password" autocomplete="new-password" required minlength="6">
+          </div>
+          <div class="field">
+            <label for="confirm_password">Повторите новый пароль</label>
+            <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required minlength="6">
+          </div>
+          <button class="btn btn-primary" type="submit">Изменить пароль</button>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

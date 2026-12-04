@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}Справочники — ДДС-Лайт{% endblock %}
+{% block content %}
+  {% set edit_account = state.entity == 'account' and state.item %}
+  {% set edit_category = state.entity == 'category' and state.item %}
+  {% set edit_project = state.entity == 'project' and state.item %}
+
+  <div class="page-head">
+    <div>
+      <h1>Справочники</h1>
+      <p class="subtitle">Счета, статьи и проекты, которые используются в операциях</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.transactions') }}">К операциям</a>
+      <a class="btn btn-primary" href="{{ url_for('main.transaction_new') }}">Добавить операцию</a>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <a class="tab is-active" href="#accounts">Счета</a>
+    <a class="tab" href="#categories">Статьи</a>
+    <a class="tab" href="#projects">Проекты</a>
+  </div>
+
+  <div class="dir-grid">
+    <section class="panel" id="accounts">
+      <div class="panel-head">
+        <div>
+          <h2>{{ 'Редактировать счёт' if edit_account else 'Счета' }}</h2>
+          <p class="hint">Где хранятся деньги: касса, карта, расчётный счёт</p>
+        </div>
+        <span class="badge badge-soft">{{ accounts|length }}</span>
+      </div>
+
+      <form class="inline-form {{ 'is-editing' if edit_account }}" method="post" action="{{ url_for('main.directories') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="entity" value="account">
+        <input type="hidden" name="action" value="{{ 'update' if edit_account else 'create' }}">
+        {% if edit_account %}<input type="hidden" name="id" value="{{ state.item.id }}">{% endif %}
+
+        <div class="field">
+          <label>Название</label>
+          <input type="text" name="name" required placeholder="Например, Основной счёт"
+                 value="{{ state.item.name if edit_account else '' }}">
+        </div>
+        <div class="field">
+          <label>Валюта</label>
+          <input type="text" name="currency" maxlength="8" value="{{ state.item.currency if edit_account else '₽' }}">
+        </div>
+        <div class="field">
+          <label>Действия</label>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label class="check-row">
+              <input type="checkbox" name="is_default" value="1" {{ 'checked' if edit_account and state.item.is_default }}>
+              основной
+            </label>
+            <button class="btn btn-primary btn-sm" type="submit">{{ 'Сохранить' if edit_account else 'Добавить' }}</button>
+            {% if edit_account %}<a class="btn btn-ghost btn-sm" href="{{ url_for('main.directories') }}#accounts">Отмена</a>{% endif %}
+          </div>
+        </div>
+      </form>
+
+      {% if accounts %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Счёт</th><th>Валюта</th><th class="num">Операций</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for account in accounts %}
+                <tr>
+                  <td>
+                    {{ account.name }}
+                    {% if account.is_default %}<span class="badge badge-brand">основной</span>{% endif %}
+                  </td>
+                  <td>{{ account.currency }}</td>
+                  <td class="num">{{ account.transactions.count() }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.directories', edit='account', id=account.id) }}#accounts">Изм.</a>
+                      <form method="post" action="{{ url_for('main.directories') }}" data-confirm="Удалить счёт «{{ account.name }}»?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="entity" value="account">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="{{ account.id }}">
+                        <button class="btn btn-danger btn-sm" type="submit">Удал.</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><p>Счетов пока нет. Добавьте первый счёт.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="categories">
+      <div class="panel-head">
+        <div>
+          <h2>{{ 'Редактировать статью' if edit_category else 'Статьи' }}</h2>
+          <p class="hint">Категории доходов и расходов</p>
+        </div>
+        <span class="badge badge-soft">{{ categories|length }}</span>
+      </div>
+
+      <form class="inline-form {{ 'is-editing' if edit_category }}" method="post" action="{{ url_for('main.directories') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="entity" value="category">
+        <input type="hidden" name="action" value="{{ 'update' if edit_category else 'create' }}">
+        {% if edit_category %}<input type="hidden" name="id" value="{{ state.item.id }}">{% endif %}
+
+        <div class="field">
+          <label>Название</label>
+          <input type="text" name="name" required placeholder="Например, Аренда"
+                 value="{{ state.item.name if edit_category else '' }}">
+        </div>
+        <div class="field">
+          <label>Тип и цвет</label>
+          <div style="display:flex; gap:6px;">
+            <select name="type" required style="flex:1;">
+              <option value="expense" {{ 'selected' if edit_category and state.item.type == 'expense' }}>Расход</option>
+              <option value="income" {{ 'selected' if edit_category and state.item.type == 'income' }}>Доход</option>
+            </select>
+            <input class="color-input" type="color" name="color" style="width:46px; flex:0 0 46px;"
+                   value="{{ state.item.color if edit_category else '#14b8a6' }}">
+          </div>
+        </div>
+        <div class="field">
+          <label>Действия</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" type="submit">{{ 'Сохранить' if edit_category else 'Добавить' }}</button>
+            {% if edit_category %}<a class="btn btn-ghost btn-sm" href="{{ url_for('main.directories') }}#categories">Отмена</a>{% endif %}
+          </div>
+        </div>
+      </form>
+
+      {% if categories %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Статья</th><th>Тип</th><th class="num">Операций</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for category in categories %}
+                <tr>
+                  <td><span class="swatch" style="background: {{ category.color }}"></span>{{ category.name }}</td>
+                  <td>
+                    <span class="badge {{ 'badge-income' if category.type == 'income' else 'badge-expense' }}">
+                      {{ 'Доход' if category.type == 'income' else 'Расход' }}
+                    </span>
+                  </td>
+                  <td class="num">{{ category.transactions.count() }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.directories', edit='category', id=category.id) }}#categories">Изм.</a>
+                      <form method="post" action="{{ url_for('main.directories') }}" data-confirm="Удалить статью «{{ category.name }}»?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="entity" value="category">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="{{ category.id }}">
+                        <button class="btn btn-danger btn-sm" type="submit">Удал.</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><p>Статей пока нет. Добавьте первую статью.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="panel panel-wide" id="projects">
+      <div class="panel-head">
+        <div>
+          <h2>{{ 'Редактировать проект' if edit_project else 'Проекты' }}</h2>
+          <p class="hint">Необязательная группировка операций: клиенты, направления, внутренние задачи</p>
+        </div>
+        <span class="badge badge-soft">{{ projects|length }}</span>
+      </div>
+
+      <form class="inline-form {{ 'is-editing' if edit_project }}" method="post" action="{{ url_for('main.directories') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="entity" value="project">
+        <input type="hidden" name="action" value="{{ 'update' if edit_project else 'create' }}">
+        {% if edit_project %}<input type="hidden" name="id" value="{{ state.item.id }}">{% endif %}
+
+        <div class="field">
+          <label>Название</label>
+          <input type="text" name="name" required placeholder="Например, Сайт клиента"
+                 value="{{ state.item.name if edit_project else '' }}">
+        </div>
+        <div class="field">
+          <label>Цвет и статус</label>
+          <div style="display:flex; gap:6px;">
+            <input class="color-input" type="color" name="color" style="width:46px; flex:0 0 46px;"
+                   value="{{ state.item.color if edit_project else '#6366f1' }}">
+            <select name="status" style="flex:1;">
+              <option value="active" {{ 'selected' if not edit_project or state.item.status == 'active' }}>Активный</option>
+              <option value="archived" {{ 'selected' if edit_project and state.item.status == 'archived' }}>Архив</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Действия</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" type="submit">{{ 'Сохранить' if edit_project else 'Добавить' }}</button>
+            {% if edit_project %}<a class="btn btn-ghost btn-sm" href="{{ url_for('main.directories') }}#projects">Отмена</a>{% endif %}
+          </div>
+        </div>
+      </form>
+
+      {% if projects %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Проект</th><th>Статус</th><th class="num">Операций</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for project in projects %}
+                <tr>
+                  <td><span class="swatch" style="background: {{ project.color }}"></span>{{ project.name }}</td>
+                  <td>
+                    <span class="badge {{ 'badge-brand' if project.status == 'active' else 'badge-soft' }}">
+                      {{ 'Активный' if project.status == 'active' else 'Архив' }}
+                    </span>
+                  </td>
+                  <td class="num">{{ project.transactions.count() }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.directories', edit='project', id=project.id) }}#projects">Изм.</a>
+                      <form method="post" action="{{ url_for('main.directories') }}" data-confirm="Удалить проект «{{ project.name }}»?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="entity" value="project">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="{{ project.id }}">
+                        <button class="btn btn-danger btn-sm" type="submit">Удал.</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><p>Проектов пока нет. Это необязательный справочник.</p></div>
+      {% endif %}
+
+      <p class="hint" style="margin-top: 14px;">
+        Запись, которая уже используется в операциях, удалить нельзя — сначала перенесите её операции на другую запись.
+      </p>
+    </section>
+  </div>
+{% endblock %}

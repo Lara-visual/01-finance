@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Пользователи — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Пользователи</h1>
+      <p class="subtitle">Роли и доступ к операциям</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.profile') }}">Мой профиль</a>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Команда</h2>
+        <p class="hint">Администратор видит все операции, сотрудник — только свои</p>
+      </div>
+      <span class="badge badge-soft">{{ users|length }}</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Пользователь</th>
+            <th class="hide-sm">Email</th>
+            <th>Роль</th>
+            <th class="num hide-sm">Операций</th>
+            <th class="hide-sm">В системе с</th>
+            <th>Изменить роль</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:9px;">
+                  <span class="avatar" style="background: #e2e8f0; color:#0f766e; border-color:#cbd5e1;">{{ user.name|initials }}</span>
+                  <div>
+                    <strong>{{ user.name }}</strong>
+                    {% if user.id == current_user.id %}<span class="badge badge-brand">вы</span>{% endif %}
+                    <div class="hint hide-sm">{{ user.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="hide-sm">{{ user.email }}</td>
+              <td>
+                <span class="badge {{ 'badge-brand' if user.is_admin else 'badge-soft' }}">
+                  {{ 'Администратор' if user.is_admin else 'Сотрудник' }}
+                </span>
+              </td>
+              <td class="num hide-sm">{{ user.transactions.count() }}</td>
+              <td class="hide-sm">{{ user.created_at|dt }}</td>
+              <td>
+                {% if user.id == current_user.id %}
+                  <span class="hint">своя роль</span>
+                {% else %}
+                  <form method="post" action="{{ url_for('main.users') }}" style="display:flex; gap:6px; align-items:center;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+                    <select name="role" style="min-width: 130px;">
+                      <option value="employee" {{ 'selected' if not user.is_admin }}>Сотрудник</option>
+                      <option value="admin" {{ 'selected' if user.is_admin }}>Администратор</option>
+                    </select>
+                    <button class="btn btn-ghost btn-sm" type="submit">OK</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="hint" style="margin-top: 14px;">
+      Новый пользователь регистрируется сам на странице «Регистрация» и получает роль «Сотрудник».
+      Первый пользователь системы всегда администратор. Чтобы пригласить коллегу, выйдите из аккаунта и отправьте ему ссылку на регистрацию.
+    </p>
+  </section>
+{% endblock %}

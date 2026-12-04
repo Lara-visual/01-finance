@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Дашборд</h1>
+      <p class="subtitle">{{ date_from|dt }} — {{ date_to|dt }} · {{ tx_count }} операций</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.reports', **{'from': date_from.isoformat(), 'to': date_to.isoformat()}) }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Отчёты
+      </a>
+      <a class="btn btn-primary" href="{{ url_for('main.transaction_new') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Добавить операцию
+      </a>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <a class="tab {{ 'is-active' if preset == 'month' }}" href="{{ url_for('main.dashboard', period='month') }}">Этот месяц</a>
+    <a class="tab {{ 'is-active' if preset == 'prev_month' }}" href="{{ url_for('main.dashboard', period='prev_month') }}">Прошлый месяц</a>
+    <a class="tab {{ 'is-active' if preset == 'quarter' }}" href="{{ url_for('main.dashboard', period='quarter') }}">Квартал</a>
+    <a class="tab {{ 'is-active' if preset == 'year' }}" href="{{ url_for('main.dashboard', period='year') }}">Год</a>
+    <a class="tab {{ 'is-active' if preset == 'all' }}" href="{{ url_for('main.dashboard', period='all') }}">Всё время</a>
+  </div>
+
+  <form class="panel" method="get" action="{{ url_for('main.dashboard') }}">
+    <div class="filter-bar">
+      <div class="field">
+        <label for="from">С даты</label>
+        <input id="from" type="date" name="from" value="{{ date_from.isoformat() }}">
+      </div>
+      <div class="field">
+        <label for="to">По дату</label>
+        <input id="to" type="date" name="to" value="{{ date_to.isoformat() }}">
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-primary" type="submit">Показать</button>
+        <a class="btn btn-ghost" href="{{ url_for('main.dashboard') }}">Сбросить</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="stat-grid">
+    <div class="card stat-card stat-income">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        Доходы
+      </div>
+      <div class="stat-value">{{ income|money }}</div>
+      <div class="stat-note">за выбранный период</div>
+    </div>
+    <div class="card stat-card stat-expense">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        Расходы
+      </div>
+      <div class="stat-value">{{ expense|money }}</div>
+      <div class="stat-note">за выбранный период</div>
+    </div>
+    <div class="card stat-card {{ 'stat-expense' if balance < 0 else 'stat-balance' }}">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M12 3v18"/></svg>
+        Остаток
+      </div>
+      <div class="stat-value">{{ balance|money }}</div>
+      <div class="stat-note">доходы минус расходы</div>
+    </div>
+    <div class="card stat-card stat-neutral">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        Операции
+      </div>
+      <div class="stat-value">{{ tx_count }}</div>
+      <div class="stat-note">за выбранный период</div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Динамика по {{ 'дням' if buckets|length > 1 and (date_to - date_from).days <= 62 else 'месяцам' }}</h2>
+          <p class="hint">Доходы и расходы внутри периода</p>
+        </div>
+        <div class="chart-legend">
+          <span><i class="legend-dot income"></i>Доходы</span>
+          <span><i class="legend-dot expense"></i>Расходы</span>
+        </div>
+      </div>
+
+      {% if tx_count %}
+        <div class="chart-wrap">
+          <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="График доходов и расходов">
+            <line x1="{{ chart.pad }}" y1="{{ chart.height - chart.pad }}" x2="{{ chart.width - chart.pad }}" y2="{{ chart.height - chart.pad }}" stroke="#e2e8f0" stroke-width="1"/>
+            <line x1="{{ chart.pad }}" y1="{{ (chart.height - chart.pad) * 0.66 }}" x2="{{ chart.width - chart.pad }}" y2="{{ (chart.height - chart.pad) * 0.66 }}" stroke="#eef2f7" stroke-width="1" stroke-dasharray="4 5"/>
+            <line x1="{{ chart.pad }}" y1="{{ (chart.height - chart.pad) * 0.33 }}" x2="{{ chart.width - chart.pad }}" y2="{{ (chart.height - chart.pad) * 0.33 }}" stroke="#eef2f7" stroke-width="1" stroke-dasharray="4 5"/>
+            <path d="{{ chart.income_area }}" fill="#16a34a" opacity="0.10"/>
+            <path d="{{ chart.expense_area }}" fill="#e11d48" opacity="0.08"/>
+            <polyline points="{{ chart.income }}" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+            <polyline points="{{ chart.expense }}" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+          <div class="chart-labels">
+            {% for label in chart.labels %}<span>{{ label }}</span>{% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          </div>
+          <h3>Пока нет операций</h3>
+          <p>Добавьте первый доход или расход — график и суммы появятся сразу.</p>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('main.transaction_new') }}">Добавить операцию</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Структура расходов</h2>
+          <p class="hint">Куда уходят деньги</p>
+        </div>
+        <span class="badge badge-expense">{{ expense|money }}</span>
+      </div>
+
+      {% if category_rows %}
+        <div class="cat-list">
+          {% for row in category_rows %}
+            <div class="cat-row">
+              <div class="cat-top">
+                <span class="cat-name">
+                  <i class="cat-dot" style="background: {{ row.color }}"></i>
+                  <span>{{ row.name }}</span>
+                </span>
+                <span class="cat-amount">{{ row.amount|money }}</span>
+              </div>
+              <div class="cat-bar"><span style="width: {{ '%.1f'|format(row.pct) }}%; background: {{ row.color }}"></span></div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">
+          <p>Расходов за период нет.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if account_balances %}
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Остатки по счетам</h2>
+          <p class="hint">Накопленный итог за всё время</p>
+        </div>
+        <a class="hint" href="{{ url_for('main.directories') if current_user.is_admin else url_for('main.transactions') }}">Подробнее →</a>
+      </div>
+      <div class="stat-grid">
+        {% for account in account_balances %}
+          <div class="mini-stat">
+            <span>{{ account.name }}</span>
+            <strong class="{{ 'amount-expense' if account.amount < 0 else 'amount-income' }}">{{ account.amount|money }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Последние операции</h2>
+        <p class="hint">Свежие записи за выбранный период</p>
+      </div>
+      <a class="hint" href="{{ url_for('main.transactions') }}">Все операции →</a>
+    </div>
+
+    {% if recent %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Тип</th>
+              <th>Статья</th>
+              <th class="hide-sm">Счёт</th>
+              <th class="hide-sm">Комментарий</th>
+              <th class="num">Сумма</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent %}
+              <tr>
+                <td class="date-cell">{{ tx.date|dt }}</td>
+                <td>
+                  <span class="badge {{ 'badge-income' if tx.type == 'income' else 'badge-expense' }}">
+                    {{ 'Доход' if tx.type == 'income' else 'Расход' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="swatch" style="background: {{ tx.category.color if tx.category else '#94a3b8' }}"></span>
+                  {{ tx.category.name if tx.category else '—' }}
+                </td>
+                <td class="hide-sm">{{ tx.account.name if tx.account else '—' }}</td>
+                <td class="hide-sm note-cell">{{ tx.note or '—' }}</td>
+                <td class="num {{ 'amount-income' if tx.type == 'income' else 'amount-expense' }}">
+                  {{ '+' if tx.type == 'income' else '−' }}{{ tx.amount|money }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <p>Операций за выбранный период нет. Попробуйте выбрать другой период.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

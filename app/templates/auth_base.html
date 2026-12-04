@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ДДС-Лайт{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="auth-body">
+  <main class="auth-wrap">
+    <section class="auth-brand">
+      <span class="brand-mark brand-mark-lg">Д</span>
+      <h1>ДДС-Лайт</h1>
+      <p>Простой учёт доходов и расходов: статьи, проекты, счета и понятные отчёты вместо таблиц Excel.</p>
+      <ul class="auth-points">
+        <li>Доходы и расходы в одном журнале</li>
+        <li>Разделение доступа сотрудника и руководителя</li>
+        <li>Отчёты по статьям, проектам и людям</li>
+      </ul>
+    </section>
+
+    <section class="auth-card">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="flash-close" data-flash-close aria-label="Закрыть">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Отчёты — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Отчёты</h1>
+      <p class="subtitle">{{ date_from|dt }} — {{ date_to|dt }} · {{ totals.count }} операций</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.reports_export', group=group, **filters) }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+        Экспорт CSV
+      </a>
+      <a class="btn btn-primary" href="{{ url_for('main.transaction_new') }}">Добавить операцию</a>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <a class="tab {{ 'is-active' if group == 'category' }}" href="{{ url_for('main.reports', group='category', **filters) }}">По статьям</a>
+    <a class="tab {{ 'is-active' if group == 'project' }}" href="{{ url_for('main.reports', group='project', **filters) }}">По проектам</a>
+    <a class="tab {{ 'is-active' if group == 'employee' }}" href="{{ url_for('main.reports', group='employee', **filters) }}">По сотрудникам</a>
+  </div>
+
+  <form class="panel" method="get" action="{{ url_for('main.reports') }}">
+    <input type="hidden" name="group" value="{{ group }}">
+    <div class="filter-bar">
+      <div class="field">
+        <label for="from">С даты</label>
+        <input id="from" type="date" name="from" value="{{ date_from.isoformat() }}">
+      </div>
+      <div class="field">
+        <label for="to">По дату</label>
+        <input id="to" type="date" name="to" value="{{ date_to.isoformat() }}">
+      </div>
+      <div class="field">
+        <label for="type">Тип</label>
+        <select id="type" name="type">
+          <option value="">Все</option>
+          <option value="income" {{ 'selected' if filters.get('type') == 'income' }}>Доходы</option>
+          <option value="expense" {{ 'selected' if filters.get('type') == 'expense' }}>Расходы</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-primary" type="submit">Показать</button>
+        <a class="btn btn-ghost" href="{{ url_for('main.reports', group=group) }}">Сбросить</a>
+      </div>
+    </div>
+  </form>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>
+          {% if group == 'category' %}Доходы и расходы по статьям
+          {% elif group == 'project' %}Доходы и расходы по проектам
+          {% else %}Доходы и расходы по сотрудникам{% endif %}
+        </h2>
+        <p class="hint">Сортировка по обороту: чем больше сумма, тем выше строка</p>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-dot income"></i>Доход</span>
+        <span><i class="legend-dot expense"></i>Расход</span>
+      </div>
+    </div>
+
+    {% if rows %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>{{ 'Статья' if group == 'category' else ('Проект' if group == 'project' else 'Сотрудник') }}</th>
+              <th class="num">Доход</th>
+              <th class="num">Расход</th>
+              <th class="num hide-sm">Итог</th>
+              <th class="num hide-sm">Операций</th>
+              <th class="hide-sm">Доля оборота</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td class="num amount-income">{{ row.income|money }}</td>
+                <td class="num amount-expense">{{ row.expense|money }}</td>
+                <td class="num hide-sm {{ 'amount-expense' if row.balance < 0 else 'amount-income' }}">{{ row.balance|money }}</td>
+                <td class="num hide-sm">{{ row.count }}</td>
+                <td class="hide-sm" style="min-width: 140px;">
+                  <div class="report-bar"><span style="width: {{ '%.1f'|format(row.pct) }}%"></span></div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="report-total">
+        <span>Доходы: <b class="amount-income">{{ totals.income|money }}</b></span>
+        <span>Расходы: <b class="amount-expense">{{ totals.expense|money }}</b></span>
+        <span>Итог: <b class="{{ 'amount-expense' if totals.balance < 0 else 'amount-income' }}">{{ totals.balance|money }}</b></span>
+        <span>Операций: <b>{{ totals.count }}</b></span>
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        </div>
+        <h3>Нет данных за период</h3>
+        <p>Измените период или добавьте операции, чтобы построить отчёт.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('main.transaction_new') }}">Добавить операцию</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

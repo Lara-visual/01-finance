@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ДДС-Лайт{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <div class="mobile-bar">
+    <button class="icon-btn" type="button" data-menu-toggle aria-label="Открыть меню">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="mobile-brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-mark">Д</span> ДДС-Лайт
+    </a>
+    <a class="icon-btn" href="{{ url_for('main.transaction_new') }}" aria-label="Добавить операцию">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    </a>
+  </div>
+
+  <aside class="sidebar" data-sidebar>
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-mark">Д</span>
+      <span>
+        <strong>ДДС-Лайт</strong>
+        <small>финансовый трекер</small>
+      </span>
+    </a>
+
+    <nav class="nav">
+      <a class="nav-link {{ 'is-active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Дашборд
+      </a>
+      <a class="nav-link {{ 'is-active' if request.endpoint and request.endpoint.startswith('main.transaction') }}" href="{{ url_for('main.transactions') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h13M14 4l3 3-3 3"/><path d="M20 17H7M10 14l-3 3 3 3"/></svg>
+        Операции
+      </a>
+      <a class="nav-link {{ 'is-active' if request.endpoint == 'main.reports' }}" href="{{ url_for('main.reports') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Отчёты
+      </a>
+      {% if current_user.is_admin %}
+      <a class="nav-link {{ 'is-active' if request.endpoint == 'main.directories' }}" href="{{ url_for('main.directories') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
+        Справочники
+      </a>
+      <a class="nav-link {{ 'is-active' if request.endpoint == 'main.users' }}" href="{{ url_for('main.users') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17.5 15.2c2 .5 3.5 2.2 3.5 4.8"/></svg>
+        Пользователи
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <a class="user-card" href="{{ url_for('main.profile') }}">
+        <span class="avatar">{{ current_user.name|initials }}</span>
+        <span class="user-meta">
+          <strong>{{ current_user.name }}</strong>
+          <small>{{ 'Администратор' if current_user.is_admin else 'Сотрудник' }}</small>
+        </span>
+      </a>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="logout-btn" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+          Выйти
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="overlay" data-overlay></div>
+
+  <main class="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" data-flash-close aria-label="Закрыть">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

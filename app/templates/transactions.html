@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Операции — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Операции</h1>
+      <p class="subtitle">Журнал доходов и расходов с фильтрами и экспортом</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.transactions_export', **filters) }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+        Экспорт CSV
+      </a>
+      <a class="btn btn-primary" href="{{ url_for('main.transaction_new') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Добавить
+      </a>
+    </div>
+  </div>
+
+  <form class="panel" method="get" action="{{ url_for('main.transactions') }}">
+    <div class="filter-bar">
+      <div class="field">
+        <label for="from">С даты</label>
+        <input id="from" type="date" name="from" value="{{ filters.get('from', '') }}">
+      </div>
+      <div class="field">
+        <label for="to">По дату</label>
+        <input id="to" type="date" name="to" value="{{ filters.get('to', '') }}">
+      </div>
+      <div class="field">
+        <label for="type">Тип</label>
+        <select id="type" name="type">
+          <option value="">Все</option>
+          <option value="income" {{ 'selected' if filters.get('type') == 'income' }}>Доходы</option>
+          <option value="expense" {{ 'selected' if filters.get('type') == 'expense' }}>Расходы</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="account">Счёт</label>
+        <select id="account" name="account">
+          <option value="">Все счета</option>
+          {% for account in accounts %}
+            <option value="{{ account.id }}" {{ 'selected' if filters.get('account') == account.id|string }}>{{ account.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="category">Статья</label>
+        <select id="category" name="category">
+          <option value="">Все статьи</option>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {{ 'selected' if filters.get('category') == category.id|string }}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="project">Проект</label>
+        <select id="project" name="project">
+          <option value="">Все проекты</option>
+          {% for project in projects %}
+            <option value="{{ project.id }}" {{ 'selected' if filters.get('project') == project.id|string }}>{{ project.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if current_user.is_admin %}
+        <div class="field">
+          <label for="employee">Сотрудник</label>
+          <select id="employee" name="employee">
+            <option value="">Все сотрудники</option>
+            {% for user in users %}
+              <option value="{{ user.id }}" {{ 'selected' if filters.get('employee') == user.id|string }}>{{ user.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <div class="field">
+        <label for="q">Поиск</label>
+        <input id="q" type="text" name="q" placeholder="Комментарий или статья" value="{{ filters.get('q', '') }}">
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-primary" type="submit">Применить</button>
+        <a class="btn btn-ghost" href="{{ url_for('main.transactions') }}">Сбросить</a>
+      </div>
+    </div>
+
+    <div class="filter-summary">
+      <span>Найдено: <strong>{{ pagination.total }}</strong></span>
+      <span>Доходы: <strong class="amount-income">{{ totals.income|money }}</strong></span>
+      <span>Расходы: <strong class="amount-expense">{{ totals.expense|money }}</strong></span>
+      <span>Итог: <strong>{{ (totals.income - totals.expense)|money }}</strong></span>
+    </div>
+  </form>
+
+  <section class="panel">
+    {% if transactions %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Тип</th>
+              <th>Статья / проект</th>
+              <th class="hide-sm">Счёт</th>
+              {% if current_user.is_admin %}<th class="hide-sm">Автор</th>{% endif %}
+              <th class="hide-sm">Комментарий</th>
+              <th class="num">Сумма</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in transactions %}
+              <tr>
+                <td class="date-cell">{{ tx.date|dt }}</td>
+                <td>
+                  <span class="badge {{ 'badge-income' if tx.type == 'income' else 'badge-expense' }}">
+                    {{ 'Доход' if tx.type == 'income' else 'Расход' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="swatch" style="background: {{ tx.category.color if tx.category else '#94a3b8' }}"></span>
+                  {{ tx.category.name if tx.category else '—' }}
+                  {% if tx.project %}<div class="hint">{{ tx.project.name }}</div>{% endif %}
+                </td>
+                <td class="hide-sm">{{ tx.account.name if tx.account else '—' }}</td>
+                {% if current_user.is_admin %}<td class="hide-sm">{{ tx.author.name if tx.author else '—' }}</td>{% endif %}
+                <td class="hide-sm note-cell">{{ tx.note or '—' }}</td>
+                <td class="num {{ 'amount-income' if tx.type == 'income' else 'amount-expense' }}">
+                  {{ '+' if tx.type == 'income' else '−' }}{{ tx.amount|money }}
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.transaction_edit', tx_id=tx.id) }}" title="Редактировать">Изм.</a>
+                    <form method="post" action="{{ url_for('main.transaction_delete', tx_id=tx.id) }}" data-confirm="Удалить операцию от {{ tx.date|dt }} на {{ tx.amount|money }}?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-danger btn-sm" type="submit">Удал.</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span>Страница {{ pagination.page }} из {{ pagination.pages }}</span>
+        <div class="pager">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('main.transactions', page=pagination.prev_num, **filters) }}">←</a>
+          {% else %}
+            <span class="disabled">←</span>
+          {% endif %}
+
+          {% for page in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+            {% if page %}
+              {% if page == pagination.page %}
+                <span class="current">{{ page }}</span>
+              {% else %}
+                <a href="{{ url_for('main.transactions', page=page, **filters) }}">{{ page }}</a>
+              {% endif %}
+            {% else %}
+              <span class="disabled">…</span>
+            {% endif %}
+          {% endfor %}
+
+          {% if pagination.has_next %}
+            <a href="{{ url_for('main.transactions', page=pagination.next_num, **filters) }}">→</a>
+          {% else %}
+            <span class="disabled">→</span>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h13M14 4l3 3-3 3"/><path d="M20 17H7M10 14l-3 3 3 3"/></svg>
+        </div>
+        <h3>Операции не найдены</h3>
+        <p>Измените фильтры или добавьте первую операцию за выбранный период.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('main.transaction_new') }}">Добавить операцию</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

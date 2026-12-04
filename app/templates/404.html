@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена — ДДС-Лайт{% endblock %}
+{% block content %}
+  <div class="error-page">
+    <div>
+      <div class="error-code">404</div>
+      <h1>Страница не найдена</h1>
+      <p>Возможно, ссылка устарела или операция была удалена. Вернитесь на дашборд и попробуйте снова.</p>
+      <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">На дашборд</a>
+    </div>
+  </div>
+{% endblock %}
