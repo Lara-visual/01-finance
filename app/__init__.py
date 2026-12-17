@@ -98,4 +98,9 @@ def create_app():
     with app.app_context():
         db.create_all()
 
+        # Автозапуск демо-данных для отдельного стенда (SEED_DEMO=1)
+        if os.environ.get("SEED_DEMO") == "1":
+            from .seed import ensure_demo_data
+            ensure_demo_data()
+
     return app
